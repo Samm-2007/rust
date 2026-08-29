@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InspectionStatus {
+  ANALYZING
+  COMPLETED
+  FAILED
+}
+
+enum FinalResult {
+  PASSED
+  FAILED
+  MANUAL_REVIEW
+  UNRELATED
+}
+
+model Inspection {
+  id               String           @id @default(uuid()) @db.Uuid
+  referenceCode    String           @unique @db.VarChar(32)
+  status           InspectionStatus @default(ANALYZING)
+  originalFileName String           @db.VarChar(255)
+  mimeType         String           @db.VarChar(64)
+  imageSize        Int
+  imageData        Bytes
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  analyzedAt       DateTime?
+  model            String           @db.VarChar(120)
+  finalResult      FinalResult?
+  weldQuality      Int?
+  riskScore        Int?
+  severity         String?          @db.VarChar(32)
+  primaryIssue     String?          @db.VarChar(120)
+  problem          String?
+  summary          String?
+  appliedStandard  String           @db.VarChar(240)
+  aiConfidence     Int?
+  coverageQuality  Int?
+  recommendations  Json             @default("[]")
+  measurements     Json             @default("[]")
+  rawResponse      Json?
+  errorMessage     String?
+  findings         Finding[]
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([finalResult, createdAt(sort: Desc)])
+}
+
+model Finding {
+  id              String     @id @default(uuid()) @db.Uuid
+  inspectionId    String     @db.Uuid
+  inspection      Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  type            String     @db.VarChar(120)
+  count           Int        @default(1)
+  maxSizeMm       Float?
+  severity        String     @db.VarChar(32)
+  xPercent        Float
+  yPercent        Float
+  widthPercent    Float
+  heightPercent   Float
+  affectedPercent Float
+  note            String?
+  createdAt       DateTime   @default(now())
+
+  @@index([inspectionId])
+  @@index([type])
+}

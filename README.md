@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# سامانه بررسی جوشکاری لوله با هوش مصنوعی
 
-## Getting Started
+یک MVP تمام‌پشته با Next.js، Prisma و PostgreSQL برای ارسال تصویر رادیوگرافی جوش، تحلیل آن با مدل چندوجهی از طریق OpenRouter، نمایش نتیجه و نگهداری تاریخچه بازرسی‌ها.
 
-First, run the development server:
+## نیازمندی‌ها
+
+- Node.js نسخه ۲۰ یا جدیدتر
+- PostgreSQL در حال اجرا
+
+## راه‌اندازی محلی
+
+ابتدا متغیرهای محیطی نمونه را کپی کنید و در صورت نیاز اطلاعات اتصال PostgreSQL را تغییر دهید:
 
 ```bash
+cp .env.example .env
+npm install
+npx prisma migrate dev
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+سپس برنامه را در `http://localhost:3000` باز کنید.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## اجرای Production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+در محیط Production پس از تنظیم متغیرهای محیطی، migrationها را بدون ساخت migration جدید اعمال کنید:
 
-## Learn More
+```bash
+npm install
+npx prisma migrate deploy
+npm run build
+npm start
+```
 
-To learn more about Next.js, take a look at the following resources:
+## اجرا با Docker Compose
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+ابتدا تنظیمات Docker را بسازید و کلید OpenRouter را در فایل `.env` قرار دهید:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp .env.docker.example .env
+```
 
-## Deploy on Vercel
+سپس برنامه و PostgreSQL را build و اجرا کنید:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+docker compose up --build -d
+docker compose ps
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+پس از اجرا، آدرس‌ها به این صورت هستند:
+
+- رابط کاربری: `http://localhost:3050`
+- API بک‌اند: `http://localhost:4050/api/inspections`
+- PostgreSQL: `localhost:5050`
+
+پروژه با Next.js به‌صورت تمام‌پشته ساخته شده است؛ بنابراین پورت‌های ۳۰۵۰ و ۴۰۵۰ هر دو به سرویس app متصل‌اند، ولی برای دسترسی کاربر و API به‌صورت جداگانه منتشر شده‌اند. سرویس `migrate` پیش از اجرای برنامه migrationهای Prisma را خودکار اعمال می‌کند و داده‌های PostgreSQL در volume با نام `weld_postgres_data` باقی می‌مانند.
+
+برای مشاهده لاگ‌ها یا توقف سرویس‌ها:
+
+```bash
+docker compose logs -f app
+docker compose down
+```
+
+دستور `docker compose down` داده‌های دیتابیس را حذف نمی‌کند. فقط اگر عمداً قصد حذف کامل اطلاعات را دارید از گزینه `-v` استفاده کنید.
+
+## جریان اصلی برنامه
+
+1. کاربر تصویر رادیوگرافی جوش را بارگذاری و اطلاعات بازرسی را تکمیل می‌کند.
+2. سرور تصویر را برای تحلیل چندوجهی به OpenRouter ارسال می‌کند.
+3. نتیجه ساختاریافته در PostgreSQL و از طریق Prisma ذخیره می‌شود.
+4. گزارش تحلیل نمایش داده می‌شود و بازرسی‌های قبلی از داشبورد و تاریخچه قابل مشاهده‌اند.
+
+فرمت‌های مجاز تصویر `JPEG`، `PNG` و `WebP` هستند و حداکثر حجم هر فایل ۸ مگابایت است.
+
+## تنظیمات و امنیت
+
+مقادیر لازم در `.env.example` مستند شده‌اند. `OPENROUTER_API_KEY` فقط باید در متغیرهای محیطی سرور قرار بگیرد؛ آن را در کد، Git یا متغیرهایی با پیشوند `NEXT_PUBLIC_` وارد نکنید. درخواست OpenRouter از مسیر سمت سرور انجام می‌شود و کلید نباید به مرورگر ارسال شود.
+
+خروجی هوش مصنوعی ابزار پشتیبان تصمیم‌گیری است و تشخیص یا تعیین تکلیف نهاییِ تأییدشده محسوب نمی‌شود. پذیرش یا رد جوش باید توسط بازرس دارای صلاحیت و مطابق استاندارد و روش اجرایی پروژه انجام شود.
