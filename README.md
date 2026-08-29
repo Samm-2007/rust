@@ -77,3 +77,24 @@ docker compose down
 مقادیر لازم در `.env.example` مستند شده‌اند. `OPENROUTER_API_KEY` فقط باید در متغیرهای محیطی سرور قرار بگیرد؛ آن را در کد، Git یا متغیرهایی با پیشوند `NEXT_PUBLIC_` وارد نکنید. درخواست OpenRouter از مسیر سمت سرور انجام می‌شود و کلید نباید به مرورگر ارسال شود.
 
 خروجی هوش مصنوعی ابزار پشتیبان تصمیم‌گیری است و تشخیص یا تعیین تکلیف نهاییِ تأییدشده محسوب نمی‌شود. پذیرش یا رد جوش باید توسط بازرس دارای صلاحیت و مطابق استاندارد و روش اجرایی پروژه انجام شود.
+
+## Coolify
+
+The production UI and API are one Next.js service. The browser calls the API on
+the same origin at `/api/inspections`; do not deploy `../api` as this application's
+backend.
+
+For a self-contained Coolify deployment, choose **Docker Compose** and use
+`docker-compose.coolify.yml`. Configure the public domain only on the `app`
+service, using container port `3000`. Set these environment variables in Coolify:
+
+```dotenv
+POSTGRES_PASSWORD=use_a_long_url_safe_password
+OPENROUTER_API_KEY=your_server_side_key
+APP_URL=https://rust.avaniz.ir
+```
+
+The password should use URL-safe letters, numbers, `_`, or `-`, because it is
+inserted into `DATABASE_URL`. The `postgres` service stores its data in the
+`weld_postgres_data` volume, and the one-shot `migrate` service runs
+`prisma migrate deploy` before the application starts.
